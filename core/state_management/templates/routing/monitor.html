@@ -316,6 +316,7 @@ function taskMonitor() {
             if (!dateStr) return '-';
             const date = new Date(dateStr);
             return date.toLocaleString('zh-TW', {
+                timeZone: 'Asia/Taipei',
                 month: '2-digit',
                 day: '2-digit',
                 hour: '2-digit',
@@ -378,7 +379,7 @@ function routerStats(initialStats) {
         get lastExecutionText() {
             if (!this.stats.last_execution) return '-';
             const date = new Date(this.stats.last_execution);
-            return date.toLocaleString('zh-TW', {month: '2-digit', day: '2-digit', hour: '2-digit', minute: '2-digit'});
+            return date.toLocaleString('zh-TW', {timeZone: 'Asia/Taipei', month: '2-digit', day: '2-digit', hour: '2-digit', minute: '2-digit'});
         },
 
         applyStats(newStats) {

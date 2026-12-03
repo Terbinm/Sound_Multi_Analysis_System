@@ -35,7 +35,7 @@
                 <div class="ml-3">
                     <h3 class="text-sm font-medium text-green-800">節點在線</h3>
                     <p class="mt-2 text-sm text-green-700">
-                        此節點正在運行中，最後心跳時間: {{ node.last_heartbeat.strftime('%Y-%m-%d %H:%M:%S') if node.last_heartbeat else 'N/A' }}
+                        此節點正在運行中，最後心跳時間: {{ node.last_heartbeat | to_taipei_tz('%Y-%m-%d %H:%M:%S') if node.last_heartbeat else 'N/A' }}
                     </p>
                 </div>
             </div>
@@ -49,7 +49,7 @@
                 <div class="ml-3">
                     <h3 class="text-sm font-medium text-red-800">節點離線</h3>
                     <p class="mt-2 text-sm text-red-700">
-                        此節點已離線，最後心跳時間: {{ node.last_heartbeat.strftime('%Y-%m-%d %H:%M:%S') if node.last_heartbeat else 'N/A' }}
+                        此節點已離線，最後心跳時間: {{ node.last_heartbeat | to_taipei_tz('%Y-%m-%d %H:%M:%S') if node.last_heartbeat else 'N/A' }}
                     </p>
                 </div>
             </div>
@@ -115,13 +115,13 @@
                 <div>
                     <dt class="text-sm font-medium text-gray-500">註冊時間</dt>
                     <dd class="mt-1 text-sm text-gray-900">
-                        {{ node.created_at.strftime('%Y-%m-%d %H:%M:%S') if node.created_at else '-' }}
+                        {{ node.created_at | to_taipei_tz('%Y-%m-%d %H:%M:%S') if node.created_at else '-' }}
                     </dd>
                 </div>
                 <div>
                     <dt class="text-sm font-medium text-gray-500">最後心跳</dt>
                     <dd class="mt-1 text-sm text-gray-900">
-                        {{ node.last_heartbeat.strftime('%Y-%m-%d %H:%M:%S') if node.last_heartbeat else '-' }}
+                        {{ node.last_heartbeat | to_taipei_tz('%Y-%m-%d %H:%M:%S') if node.last_heartbeat else '-' }}
                     </dd>
                 </div>
             </dl>
@@ -242,6 +242,7 @@ document.addEventListener('DOMContentLoaded', function() {
                 const dt = el.previousElementSibling;
                 if (dt && dt.textContent.includes('最後心跳')) {
                     const time = new Date(data.timestamp).toLocaleString('zh-TW', {
+                        timeZone: 'Asia/Taipei',
                         year: 'numeric',
                         month: '2-digit',
                         day: '2-digit',
@@ -257,6 +258,7 @@ document.addEventListener('DOMContentLoaded', function() {
             const statusBanner = document.querySelector('.bg-green-50 .text-sm.text-green-700');
             if (statusBanner) {
                 const time = new Date(data.timestamp).toLocaleString('zh-TW', {
+                    timeZone: 'Asia/Taipei',
                     year: 'numeric',
                     month: '2-digit',
                     day: '2-digit',

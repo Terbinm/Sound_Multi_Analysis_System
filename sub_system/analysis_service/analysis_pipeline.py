@@ -13,6 +13,7 @@ from processors.step0_converter import AudioConverter
 from processors.step1_slicer import AudioSlicer
 from processors.step2_leaf import LEAFFeatureExtractor
 from processors.step3_classifier import AudioClassifier
+from processors.step3_whole_file import WHOLE_FILE_METHODS, load_whole_file_classifier
 from gridfs_handler import AnalysisGridFSHandler
 
 
@@ -38,6 +39,10 @@ class AnalysisPipeline:
             self.gridfs_handler = None
             logger.info("✓ 本地檔案模式")
 
+        # 整檔分類器：僅在設定使用整檔方法時啟用
+        self.whole_file_classifier = None
+        self._whole_file_cache = {}
+
         # 初始化處理器
         try:
             self.converter = AudioConverter(AUDIO_CONFIG, CONVERSION_CONFIG)
@@ -59,6 +64,7 @@ class AnalysisPipeline:
         """
         套用 analysis_configs.parameters 內容到處理器，保持型別安全。
         """
+        self.whole_file_classifier = None
         merged = {
             "audio": dict(AUDIO_CONFIG),
             "conversion": dict(CONVERSION_CONFIG),
@@ -110,6 +116,18 @@ class AnalysisPipeline:
             full_config: 完整的分析配置，包含 parameters 和 model_files
             local_paths: ModelCacheManager.ensure_models_for_config() 返回的本地路徑映射
         """
+        # 先停用，避免載入失敗後沿用前一筆任務的整檔模型
+        self.whole_file_classifier = None
+        method = (full_config.get('model_files') or {}).get('classification_method')
+        if method in WHOLE_FILE_METHODS:
+            # 整檔方法不使用切片、LEAF 與 AudioClassifier
+            classifier = load_whole_file_classifier(
+                method, local_paths or {}, self._whole_file_cache.get(method)
+            )
+            self._whole_file_cache[method] = classifier
+            self.whole_file_classifier = classifier
+            return
+
         parameters = full_config.get('parameters', {})
 
         # 先套用基礎配置
@@ -226,6 +244,10 @@ class AnalysisPipeline:
                 converted_file_path = working_file_path
 
             try:
+                # 整檔方法：轉檔後直接推論
+                if self.whole_file_classifier is not None:
+                    return self._execute_whole_file(analyze_uuid, working_file_path, analysis_id)
+
                 # Step 1: 音訊切割（傳入 target_channels）
                 if not self._execute_step1(analyze_uuid, working_file_path, target_channels, analysis_id):
                     return False
@@ -762,6 +784,31 @@ class AnalysisPipeline:
         except Exception as e:
             logger.error(f"[Step 3] 執行失敗: {e}")
             self._mark_error(analyze_uuid, f"Step 3 異常: {str(e)}", analysis_id=analysis_id)
+            return False
+
+    def _execute_whole_file(self, analyze_uuid: str, filepath: str, analysis_id: str) -> bool:
+        """
+        執行整檔推論並儲存分類結果
+
+        Args:
+            analyze_uuid: 記錄 UUID
+            filepath: 音頻檔案路徑
+            analysis_id: 分析 run ID
+
+        Returns:
+            是否成功
+        """
+        try:
+            results = self.whole_file_classifier.classify_file(filepath)
+            success = self.mongodb.save_classification_results(
+                analyze_uuid, results, analysis_id=analysis_id
+            )
+            if not success:
+                self._mark_error(analyze_uuid, "儲存整檔分類結果失敗", analysis_id=analysis_id)
+            return success
+        except Exception as e:
+            logger.error(f"整檔推論失敗: {e}")
+            self._mark_error(analyze_uuid, f"整檔推論異常: {e}", analysis_id=analysis_id)
             return False
 
     def _mark_error(self, analyze_uuid: str, error_message: str,

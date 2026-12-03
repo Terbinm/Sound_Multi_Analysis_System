@@ -20,6 +20,8 @@ COPY core/state_management/ .
 
 # 複製共用模組
 COPY env_loader.py .
+# 分析配置 Schema 由分析服務定義，供配置頁與 API 使用
+COPY sub_system/analysis_service/config_schema.py .
 
 # 創建日誌目錄
 RUN mkdir -p logs

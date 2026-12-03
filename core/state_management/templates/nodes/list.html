@@ -123,7 +123,7 @@
                             </span>
                             <span class="flex items-center gap-1.5">
                                 <i class="fas fa-heartbeat text-gray-400 text-xs"></i>
-                                <span>最後心跳: {{ node.last_heartbeat.strftime('%H:%M:%S') if node.last_heartbeat else 'N/A' }}</span>
+                                <span>最後心跳: {{ node.last_heartbeat | to_taipei_tz('%H:%M:%S') if node.last_heartbeat else 'N/A' }}</span>
                             </span>
                         </div>
                     </div>
@@ -202,7 +202,7 @@
                             </span>
                             <span class="flex items-center gap-1.5">
                                 <i class="fas fa-heartbeat text-gray-400 text-xs"></i>
-                                <span>最後心跳: {{ node.last_heartbeat.strftime('%Y-%m-%d %H:%M:%S') if node.last_heartbeat else 'N/A' }}</span>
+                                <span>最後心跳: {{ node.last_heartbeat | to_taipei_tz('%Y-%m-%d %H:%M:%S') if node.last_heartbeat else 'N/A' }}</span>
                             </span>
                         </div>
                     </div>
@@ -318,6 +318,7 @@ document.addEventListener('DOMContentLoaded', function() {
                 heartbeatSpans.forEach(function(span) {
                     if (span.textContent.includes('最後心跳:') && data.timestamp) {
                         const time = new Date(data.timestamp).toLocaleTimeString('zh-TW', {
+                            timeZone: 'Asia/Taipei',
                             hour: '2-digit',
                             minute: '2-digit',
                             second: '2-digit'

@@ -3,6 +3,7 @@
 提供錄音資料的篩選、查看與分析結果展示
 """
 import logging
+import re
 from datetime import datetime
 from typing import Any, Dict, List, Tuple, Optional
 
@@ -14,6 +15,7 @@ from utils.mongodb_handler import get_db
 from config import get_config
 from models.routing_rule import RoutingRule
 from models.analysis_config import AnalysisConfig
+from views.model_compare_views import MODEL_GROUPS, PREDICTION_LABELS, build_model_results, get_derived_map
 
 logger = logging.getLogger(__name__)
 
@@ -158,13 +160,50 @@ def _normalize_runs(record: Dict[str, Any]) -> Tuple[List[Dict[str, Any]], Optio
     return runs, latest_run
 
 
-def _build_log_filters(args: Dict[str, Any]) -> Dict[str, Any]:
-    filters: Dict[str, Any] = {}
-    for key in ('router_id', 'rule_id', 'config_id', 'status', 'analysis_method_id'):
+# 篩選欄位對應執行紀錄（analyze_features.runs）中的欄位
+_RUN_FIELD_FILTERS = {
+    'router_id': 'router_id',
+    'rule_id': 'routing_rule_id',
+    'config_id': 'analysis_config_id',
+    'analysis_method_id': 'analysis_method_id',
+}
+
+
+def _run_status_condition(status: str) -> Optional[Dict[str, Any]]:
+    """執行紀錄狀態條件，與列表狀態欄（_normalize_runs）的判定一致"""
+    err = {'$ifNull': ['$$this.v.error_message', '']}
+    has_error = {'$ne': [err, '']}
+    done = {'$ne': [{'$ifNull': ['$$this.v.completed_at', None]}, None]}
+    started = {'$ne': [{'$ifNull': ['$$this.v.started_at', None]}, None]}
+    return {
+        'failed': has_error,
+        'completed': {'$and': [{'$not': [has_error]}, done]},
+        'processing': {'$and': [{'$not': [has_error]}, {'$not': [done]}, started]},
+        'pending': {'$and': [{'$not': [has_error]}, {'$not': [done]}, {'$not': [started]}]},
+    }.get(status)
+
+
+def _build_run_filter(args: Dict[str, Any]) -> Optional[Dict[str, Any]]:
+    """
+    以錄音的執行紀錄篩選：同一筆執行紀錄須同時符合所有條件。
+    直接讀取執行紀錄，正式機匯入、本機無任務紀錄的執行也能篩選。
+    """
+    conds = []
+    for key, field in _RUN_FIELD_FILTERS.items():
         value = args.get(key, '').strip()
         if value:
-            filters[key if key != 'analysis_method_id' else 'analysis_method_id'] = value
-    return filters
+            conds.append({'$eq': ['$$this.v.' + field, value]})
+    status = args.get('status', '').strip()
+    if status:
+        cond = _run_status_condition(status)
+        if cond is not None:
+            conds.append(cond)
+    if not conds:
+        return None
+    return {'$expr': {'$gt': [{'$size': {'$filter': {
+        'input': {'$objectToArray': {'$ifNull': ['$analyze_features.runs', {}]}},
+        'cond': {'$and': conds} if len(conds) > 1 else conds[0],
+    }}}, 0]}}
 
 
 @views_bp.route('/data')
@@ -175,8 +214,6 @@ def data_list():
         config = get_config()
         db = get_db()
         recordings_col = db[config.COLLECTIONS['recordings']]
-        logs_col = db[config.COLLECTIONS['task_execution_logs']]
-
         # === 查詢篩選選項 ===
         filter_options = {
             'dataset_uuids': sorted([u for u in recordings_col.distinct('info_features.dataset_UUID') if u]),
@@ -209,6 +246,18 @@ def data_list():
             })
             if cfg.analysis_method_id:
                 method_set.add(cfg.analysis_method_id)
+        # 正式機匯入的執行紀錄所用配置與方法不在本機配置中，另行列入
+        known_configs = {c['id'] for c in filter_options['configs']}
+        run_meta = recordings_col.aggregate([
+            {'$project': {'r': {'$objectToArray': {'$ifNull': ['$analyze_features.runs', {}]}}}},
+            {'$unwind': '$r'},
+            {'$group': {'_id': None, 'configs': {'$addToSet': '$r.v.analysis_config_id'},
+                        'methods': {'$addToSet': '$r.v.analysis_method_id'}}},
+        ])
+        run_meta = next(run_meta, {}) or {}
+        for cid in sorted(c for c in run_meta.get('configs', []) if c and c not in known_configs):
+            filter_options['configs'].append({'id': cid, 'name': f'正式機匯入（{cid[:8]}）'})
+        method_set.update(m for m in run_meta.get('methods', []) if m)
         filter_options['methods'] = sorted(method_set)
 
         # 解析查詢參數
@@ -221,36 +270,27 @@ def data_list():
         dataset_uuid = request.args.get('dataset_uuid', '').strip()
 
         base_query: Dict[str, Any] = {}
+        # 關鍵字與 Dataset 以字面比對，跳脫正規表達式特殊字元
         if keyword:
+            pattern = re.escape(keyword)
             base_query['$or'] = [
-                {'AnalyzeUUID': {'$regex': keyword, '$options': 'i'}},
-                {'files.raw.filename': {'$regex': keyword, '$options': 'i'}}
+                {'AnalyzeUUID': {'$regex': pattern, '$options': 'i'}},
+                {'files.raw.filename': {'$regex': pattern, '$options': 'i'}}
             ]
         if dataset_uuid:
-            base_query['info_features.dataset_UUID'] = {'$regex': f"^{dataset_uuid}$", '$options': 'i'}
+            base_query['info_features.dataset_UUID'] = {'$regex': f"^{re.escape(dataset_uuid)}$", '$options': 'i'}
 
-        log_filters = _build_log_filters(request.args)
-        if log_filters:
-            matched_uuids = list(logs_col.distinct('analyze_uuid', log_filters))
-            if not matched_uuids:
-                return render_template(
-                    'data/list.html',
-                    records=[],
-                    pagination={
-                        'page': page,
-                        'page_size': page_size,
-                        'total': 0,
-                        'pages': 0
-                    },
-                    router_names={},
-                    config_names={},
-                    filter_options=filter_options
-                )
-            base_query['AnalyzeUUID'] = {'$in': matched_uuids}
+        run_filter = _build_run_filter(request.args)
+        if run_filter:
+            base_query.update(run_filter)
 
         total = recordings_col.count_documents(base_query)
+        # 頁碼超出範圍時顯示最後一頁
+        page = min(page, max((total + page_size - 1) // page_size, 1))
+        skip = (page - 1) * page_size
         cursor = recordings_col.find(base_query).sort('created_at', -1).skip(skip).limit(page_size)
 
+        derived_map = get_derived_map(recordings_col)
         records = []
         for doc in cursor:
             runs, latest_run = _normalize_runs(doc)
@@ -263,7 +303,8 @@ def data_list():
                 'runs': runs,
                 'latest_run': latest_run,
                 'latest_prediction': latest_summary.get('final_prediction'),
-                'latest_summary': latest_summary
+                'latest_summary': latest_summary,
+                'model_results': {**build_model_results(runs), **derived_map.get(doc.get('AnalyzeUUID'), {})}
             })
 
         pagination = {
@@ -282,7 +323,9 @@ def data_list():
             pagination=pagination,
             router_names=name_mappings['routers'],
             config_names=name_mappings['configs'],
-            filter_options=filter_options
+            filter_options=filter_options,
+            model_groups=MODEL_GROUPS,
+            prediction_labels=PREDICTION_LABELS
         )
 
     except Exception as exc:
@@ -322,7 +365,10 @@ def data_detail(analyze_uuid: str):
             record=record,
             runs=runs,
             latest_run=latest_run,
-            logs=logs
+            logs=logs,
+            model_results={**build_model_results(runs), **get_derived_map(recordings_col).get(analyze_uuid, {})},
+            model_groups=MODEL_GROUPS,
+            prediction_labels=PREDICTION_LABELS
         )
 
     except Exception as exc:

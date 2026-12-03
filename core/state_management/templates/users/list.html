@@ -73,13 +73,13 @@
                 <div>
                     <p class="text-xs uppercase tracking-wide text-gray-400">最後登入</p>
                     <p class="mt-1 font-medium text-gray-900">
-                        {{ user.last_login.strftime('%Y-%m-%d %H:%M') if user.last_login else '從未登入' }}
+                        {{ user.last_login | to_taipei_tz('%Y-%m-%d %H:%M') if user.last_login else '從未登入' }}
                     </p>
                 </div>
                 <div>
                     <p class="text-xs uppercase tracking-wide text-gray-400">建立時間</p>
                     <p class="mt-1 font-medium text-gray-900">
-                        {{ user.created_at.strftime('%Y-%m-%d') if user.created_at else '-' }}
+                        {{ user.created_at | to_taipei_tz('%Y-%m-%d') if user.created_at else '-' }}
                     </p>
                 </div>
             </div>

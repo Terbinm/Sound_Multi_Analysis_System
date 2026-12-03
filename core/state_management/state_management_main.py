@@ -100,16 +100,27 @@ def _to_taipei_timezone(dt, fmt='%Y-%m-%d %H:%M'):
     """
     將 UTC 時間轉換為 UTC+8（台北時區）
 
+    資料庫以 UTC 儲存，PyMongo 讀出的 datetime 不帶時區，故無時區者視為 UTC。
+    部分欄位（如 info_features.upload_time）可能為 ISO 字串，一併支援。
+
     Args:
-        dt: datetime 物件
+        dt: datetime 物件或 ISO 8601 字串
         fmt: 輸出格式字串
 
     Returns:
-        格式化後的時區轉換字串
+        格式化後的時區轉換字串；空值回傳空字串，無法解析的值原樣回傳
     """
-    if dt is None:
+    if not dt:
         return ''
-    from datetime import timezone, timedelta
+    from datetime import datetime, timezone, timedelta
+    if isinstance(dt, str):
+        try:
+            # Python 3.10 的 fromisoformat 不支援結尾 Z
+            dt = datetime.fromisoformat(dt.replace('Z', '+00:00'))
+        except ValueError:
+            return dt
+    if not isinstance(dt, datetime):
+        return dt
     # 如果是 naive datetime，假設為 UTC
     if dt.tzinfo is None:
         dt = dt.replace(tzinfo=timezone.utc)

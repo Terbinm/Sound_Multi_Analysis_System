@@ -1,0 +1,54 @@
+{# 分頁元件：上一頁、頁碼（最多連續 11 頁加首末頁）、下一頁、頁碼輸入
+   endpoint：視圖名稱；params：需保留的查詢參數；page／pages：目前頁與總頁數 #}
+{% macro pager(endpoint, params, page, pages) %}
+{% set base = 'inline-flex items-center justify-center h-10 border rounded-lg text-sm font-medium transition-all duration-200 shadow-sm ' %}
+{% set link = base ~ 'border-gray-200 text-gray-600 bg-white hover:bg-indigo-50 hover:border-indigo-300 hover:text-indigo-600 ' %}
+{% set disabled = base ~ 'border-gray-100 text-gray-300 bg-gray-50 cursor-not-allowed ' %}
+{% set window = 11 %}
+{% set first = [1, [page - window // 2, pages - window + 1]|min]|max %}
+{% set last = [pages, first + window - 1]|min %}
+<nav class="flex flex-wrap items-center gap-1.5" aria-label="分頁">
+    {% if page > 1 %}
+    <a href="{{ url_for(endpoint, page=page - 1, **params) }}" class="{{ link }}gap-1.5 px-3.5"><i class="fas fa-chevron-left text-xs"></i><span>上一頁</span></a>
+    {% else %}
+    <span class="{{ disabled }}gap-1.5 px-3.5" aria-disabled="true"><i class="fas fa-chevron-left text-xs"></i><span>上一頁</span></span>
+    {% endif %}
+
+    {% if first > 1 %}
+    <a href="{{ url_for(endpoint, page=1, **params) }}" class="{{ link }}min-w-[2.5rem] px-2">1</a>
+    {% if first > 2 %}<span class="px-1 text-gray-400">...</span>{% endif %}
+    {% endif %}
+
+    {% for p in range(first, last + 1) %}
+    {% if p == page %}
+    <span aria-current="page" class="inline-flex items-center justify-center min-w-[2.5rem] h-10 px-2 bg-gradient-to-r from-indigo-500 to-purple-600 text-white rounded-lg text-sm font-semibold shadow-md">{{ p }}</span>
+    {% else %}
+    <a href="{{ url_for(endpoint, page=p, **params) }}" class="{{ link }}min-w-[2.5rem] px-2">{{ p }}</a>
+    {% endif %}
+    {% endfor %}
+
+    {% if last < pages %}
+    {% if last < pages - 1 %}<span class="px-1 text-gray-400">...</span>{% endif %}
+    <a href="{{ url_for(endpoint, page=pages, **params) }}" class="{{ link }}min-w-[2.5rem] px-2">{{ pages }}</a>
+    {% endif %}
+
+    {% if page < pages %}
+    <a href="{{ url_for(endpoint, page=page + 1, **params) }}" class="{{ link }}gap-1.5 px-3.5"><span>下一頁</span><i class="fas fa-chevron-right text-xs"></i></a>
+    {% else %}
+    <span class="{{ disabled }}gap-1.5 px-3.5" aria-disabled="true"><span>下一頁</span><i class="fas fa-chevron-right text-xs"></i></span>
+    {% endif %}
+
+    <form method="get" action="{{ url_for(endpoint) }}" class="inline-flex items-center gap-1.5 ml-2 text-sm text-gray-600">
+        {% for key, val in params.items() %}
+        {% if val is not none and val != '' %}<input type="hidden" name="{{ key }}" value="{{ val }}">{% endif %}
+        {% endfor %}
+        <label class="inline-flex items-center gap-1.5">
+            <span>第</span>
+            <input type="number" name="page" min="1" max="{{ pages }}" value="{{ page }}" required
+                   class="h-10 w-20 px-2 border border-gray-200 rounded-lg text-center text-sm focus:ring-2 focus:ring-indigo-500 focus:border-transparent">
+            <span>/ {{ pages }} 頁</span>
+        </label>
+        <button type="submit" class="{{ link }}px-3.5">前往</button>
+    </form>
+</nav>
+{% endmacro %}

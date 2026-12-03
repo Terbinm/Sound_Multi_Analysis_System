@@ -568,6 +568,11 @@ class MongoDBHandler:
                 'average_confidence': processor_metadata.get('average_confidence', 0.0),
                 'method': processor_metadata.get('method', 'unknown')
             }
+            # 整檔方法額外提供的摘要欄位
+            for key in ('score', 'threshold', 'raw_prediction', 'machine_state',
+                        'reason', 'details', 'model_version'):
+                if key in processor_metadata:
+                    summary[key] = processor_metadata[key]
 
             result = self.collection.update_one(
                 {'AnalyzeUUID': analyze_uuid},

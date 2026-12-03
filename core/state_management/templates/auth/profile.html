@@ -51,13 +51,13 @@
                 <div>
                     <dt class="text-sm font-medium text-gray-500">註冊時間</dt>
                     <dd class="mt-1 text-sm text-gray-900">
-                        {{ current_user.created_at.strftime('%Y-%m-%d %H:%M:%S') if current_user.created_at else '-' }}
+                        {{ current_user.created_at | to_taipei_tz('%Y-%m-%d %H:%M:%S') if current_user.created_at else '-' }}
                     </dd>
                 </div>
                 <div>
                     <dt class="text-sm font-medium text-gray-500">最後登入</dt>
                     <dd class="mt-1 text-sm text-gray-900">
-                        {{ current_user.last_login.strftime('%Y-%m-%d %H:%M:%S') if current_user.last_login else '-' }}
+                        {{ current_user.last_login | to_taipei_tz('%Y-%m-%d %H:%M:%S') if current_user.last_login else '-' }}
                     </dd>
                 </div>
             </dl>

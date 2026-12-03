@@ -24,6 +24,10 @@ RUN apt-get update && apt-get install -y \
     && update-alternatives --install /usr/bin/python python /usr/bin/python3.11 1 \
     && update-alternatives --install /usr/bin/python3 python3 /usr/bin/python3.11 1
 
+# 套件版本限制：所有 pip 安裝皆依 constraints.txt 固定版本，重建結果與驗證時相同
+COPY sub_system/analysis_service/constraints.txt /tmp/constraints.txt
+ENV PIP_CONSTRAINT=/tmp/constraints.txt
+
 # ============ 第一層：ML 大型依賴（很少變動，充分利用快取）============
 # PyTorch GPU 版本 + torchaudio (CUDA 12.8)
 # 使用 python -m pip 確保安裝到正確的 Python 版本

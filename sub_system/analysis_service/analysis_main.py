@@ -29,11 +29,13 @@ from config import (
     LEAF_CONFIG,
     CLASSIFICATION_CONFIG,
     MODEL_CACHE_CONFIG,
-    MODEL_REQUIREMENTS
+    MODEL_REQUIREMENTS,
+    WHOLE_FILE_METHOD_IDS
 )
 from utils.logger import logger, analyze_uuid_context
 from utils.mongodb_handler import MongoDBHandler
 from analysis_pipeline import AnalysisPipeline
+from processors.step3_whole_file import WHOLE_FILE_METHODS
 from rabbitmq_consumer import RetryableConsumer
 from mongodb_node_manager import MongoDBNodeManager
 from gridfs_handler import AnalysisGridFSHandler
@@ -148,7 +150,7 @@ class AnalysisServiceV2:
             # 初始化 MongoDB 節點管理器（取代 HTTP 方式）
             logger.info("初始化 MongoDB 節點管理器...")
             node_info = {
-                'capabilities': [SERVICE_CONFIG['analysis_Method_ID']],
+                'capabilities': [SERVICE_CONFIG['analysis_Method_ID'], *WHOLE_FILE_METHOD_IDS],
                 'version': 'v2.0',
                 'max_concurrent_tasks': SERVICE_CONFIG['max_concurrent_tasks'],
                 'tags': ['python', 'audio', 'leaf', 'rf']
@@ -161,8 +163,8 @@ class AnalysisServiceV2:
                 heartbeat_interval=30
             )
 
-            # 確保每個 capability 都有預設設定
-            self._ensure_capability_defaults(node_info.get('capabilities', []))
+            # 系統預設為隨機分類，僅適用 LEAF 流程；整檔方法不建立
+            self._ensure_capability_defaults([SERVICE_CONFIG['analysis_Method_ID']])
 
             # 註冊節點到 MongoDB
             logger.info("註冊分析節點到 MongoDB...")
@@ -296,6 +298,15 @@ class AnalysisServiceV2:
 
                 # 套用分析配置
                 runtime_config = self._load_analysis_config(config_id, analysis_method_id)
+                if analysis_method_id in WHOLE_FILE_METHOD_IDS:
+                    method = ((runtime_config or {}).get('model_files') or {}).get('classification_method')
+                    if method not in WHOLE_FILE_METHODS:
+                        # 設定缺失不因重試恢復，標記失敗後確認訊息，且不降級為隨機分類
+                        err_msg = f"{analysis_method_id} 缺少啟用的整檔分類設定 (config_id={config_id})"
+                        logger.error(err_msg)
+                        self._update_task_status(task_id, 'failed', err_msg)
+                        return True
+
                 if not runtime_config:
                     logger.warning(
                         f"未找到啟用的配置 (config_id={config_id or 'None'} / capability={analysis_method_id})，使用預設值"

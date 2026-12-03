@@ -1,24 +1,23 @@
 {% extends "base.html" %}
+{% from "macros/prediction.html" import prediction_text %}
+{% from "macros/pagination.html" import pager %}
 {% block title %}資料列表{% endblock %}
 {% block page_title %}資料列表{% endblock %}
 
 {% block content %}
 {# 確保 filter_options 有預設值 #}
 {% set filter_options = filter_options|default({'dataset_uuids': [], 'routers': [], 'rules': [], 'configs': [], 'methods': []}) %}
-{# 定義分頁 URL 生成 macro #}
-{% macro page_url(target_page) %}
-{{ url_for('views.data_list',
-    q=request.args.get('q', ''),
-    dataset_uuid=request.args.get('dataset_uuid', ''),
-    router_id=request.args.get('router_id', ''),
-    rule_id=request.args.get('rule_id', ''),
-    config_id=request.args.get('config_id', ''),
-    analysis_method_id=request.args.get('analysis_method_id', ''),
-    status=request.args.get('status', ''),
-    page_size=pagination.page_size,
-    page=target_page
-) }}
-{% endmacro %}
+{# 分頁時保留的篩選條件 #}
+{% set page_params = {
+    'q': request.args.get('q') or none,
+    'dataset_uuid': request.args.get('dataset_uuid') or none,
+    'router_id': request.args.get('router_id') or none,
+    'rule_id': request.args.get('rule_id') or none,
+    'config_id': request.args.get('config_id') or none,
+    'analysis_method_id': request.args.get('analysis_method_id') or none,
+    'status': request.args.get('status') or none,
+    'page_size': pagination.page_size
+} %}
 
 <div class="space-y-6">
     <!-- 篩選區塊 -->
@@ -189,7 +188,9 @@
                         <th class="px-4 py-3 text-left text-xs font-medium text-gray-500 uppercase">Dataset</th>
                         <th class="px-4 py-3 text-left text-xs font-medium text-gray-500 uppercase">最新路由/設定</th>
                         <th class="px-4 py-3 text-left text-xs font-medium text-gray-500 uppercase">狀態</th>
-                        <th class="px-4 py-3 text-left text-xs font-medium text-gray-500 uppercase">結果</th>
+                        {% for g in model_groups %}
+                        <th class="px-4 py-3 text-left text-xs font-medium text-gray-500 uppercase{% if g.divider %} border-l border-r border-gray-300{% endif %}">{% for line in g.header or [g.label] %}{{ line }}{% if not loop.last %}<br>{% endif %}{% endfor %}</th>
+                        {% endfor %}
                         <th class="px-4 py-3 text-left text-xs font-medium text-gray-500 uppercase">上傳時間</th>
                         <th class="px-4 py-3 text-right text-xs font-medium text-gray-500 uppercase">操作</th>
                     </tr>
@@ -207,10 +208,10 @@
                         </td>
                         <td class="px-4 py-3 text-sm text-gray-700">
                             {% if latest %}
-                                <div class="flex flex-col gap-1">
+                                <div class="flex flex-col gap-0.5">
                                     {% if latest.router_id %}
                                     <div class="flex items-center gap-2">
-                                        <span class="tech-badge tech-badge-info" title="Router ID: {{ latest.router_id }}">
+                                        <span style="font-size:0.75rem;padding:1px 8px;white-space:nowrap" class="tech-badge tech-badge-info" title="Router ID: {{ latest.router_id }}">
                                             <i class="fas fa-route mr-1 text-xs"></i>
                                             {{ router_names.get(latest.router_id, latest.router_id[:12] ~ '...') }}
                                         </span>
@@ -218,7 +219,7 @@
                                     {% endif %}
                                     {% if latest.analysis_config_id %}
                                     <div class="flex items-center gap-2">
-                                        <span class="tech-badge tech-badge-secondary" title="Config ID: {{ latest.analysis_config_id }}">
+                                        <span style="font-size:0.75rem;padding:1px 8px;white-space:nowrap" class="tech-badge tech-badge-secondary" title="Config ID: {{ latest.analysis_config_id }}">
                                             <i class="fas fa-cog mr-1 text-xs"></i>
                                             {{ config_names.get(latest.analysis_config_id, latest.analysis_config_id[:12] ~ '...') }}
                                         </span>
@@ -226,7 +227,7 @@
                                     {% endif %}
                                 </div>
                                 {% if latest.analysis_method_id %}
-                                <div class="text-xs text-gray-500 mt-1">Method: {{ latest.analysis_method_id }}</div>
+                                <div class="text-gray-400 mt-0.5 whitespace-nowrap" style="font-size:0.7rem">{{ latest.analysis_method_id }}</div>
                                 {% endif %}
                             {% else %}
                                 <span class="text-gray-400 text-xs">尚無執行紀錄</span>
@@ -246,18 +247,12 @@
                                 <span class="text-gray-400 text-xs">未執行</span>
                             {% endif %}
                         </td>
-                        <td class="px-4 py-3 text-sm text-gray-700">
-                            {% if rec.latest_prediction %}
-                                <span class="font-semibold">{{ rec.latest_prediction }}</span>
-                            {% elif latest and latest.analysis_summary %}
-                                <span class="text-gray-500 text-xs">有摘要</span>
-                            {% else %}
-                                <span class="text-gray-400 text-xs">未產生</span>
-                            {% endif %}
-                        </td>
+                        {% for g in model_groups %}
+                        <td class="px-4 py-3 text-sm text-gray-700{% if g.divider %} border-l border-r border-gray-300{% endif %}">{{ prediction_text(rec.model_results.get(g.key), prediction_labels) }}</td>
+                        {% endfor %}
                         <td class="px-4 py-3 text-sm text-gray-600">
                             {% set ts = rec.upload_time %}
-                            {{ ts.strftime('%m/%d %H:%M') if ts and ts.__class__.__name__ == 'datetime' else ts or '-' }}
+                            {{ ts | to_taipei_tz('%m/%d %H:%M') or '-' }}
                         </td>
                         <td class="px-4 py-3 text-right text-sm">
                             <a href="{{ url_for('views.data_detail', analyze_uuid=rec.analyze_uuid) }}"
@@ -274,45 +269,13 @@
 
         <!-- 分頁區塊 -->
         {% if pagination.pages > 1 %}
-        <div class="px-6 py-4 border-t border-gray-100 bg-gray-50/50 flex items-center justify-between">
+        <div class="px-6 py-4 border-t border-gray-100 bg-gray-50/50 flex flex-wrap items-center justify-between gap-3">
             <div class="text-sm text-gray-500">
                 顯示第 <span class="font-medium text-gray-700">{{ ((pagination.page - 1) * pagination.page_size) + 1 }}</span> -
                 <span class="font-medium text-gray-700">{{ [pagination.page * pagination.page_size, pagination.total]|min }}</span> 筆，
                 共 <span class="font-medium text-indigo-600">{{ pagination.total }}</span> 筆
             </div>
-            <div class="flex items-center gap-1.5">
-                <!-- 上一頁 -->
-                {% if pagination.page > 1 %}
-                <a href="{{ page_url(pagination.page - 1) }}"
-                   class="inline-flex items-center gap-1.5 px-3.5 py-2 border border-gray-200 rounded-lg text-sm font-medium text-gray-600 bg-white hover:bg-indigo-50 hover:border-indigo-300 hover:text-indigo-600 transition-all duration-200 shadow-sm">
-                    <i class="fas fa-chevron-left text-xs"></i>
-                    <span>上一頁</span>
-                </a>
-                {% endif %}
-
-                <!-- 頁碼按鈕 -->
-                {% for p in range(1, pagination.pages + 1) %}
-                    {% if p == pagination.page %}
-                        <span class="inline-flex items-center justify-center min-w-[2.5rem] h-10 bg-gradient-to-r from-indigo-500 to-purple-600 text-white rounded-lg text-sm font-semibold shadow-md">{{ p }}</span>
-                    {% elif p == 1 or p == pagination.pages or (p >= pagination.page - 2 and p <= pagination.page + 2) %}
-                        <a href="{{ page_url(p) }}"
-                           class="inline-flex items-center justify-center min-w-[2.5rem] h-10 border border-gray-200 rounded-lg text-sm font-medium text-gray-600 bg-white hover:bg-indigo-50 hover:border-indigo-300 hover:text-indigo-600 transition-all duration-200 shadow-sm">
-                            {{ p }}
-                        </a>
-                    {% elif p == pagination.page - 3 or p == pagination.page + 3 %}
-                        <span class="px-1 text-gray-400">...</span>
-                    {% endif %}
-                {% endfor %}
-
-                <!-- 下一頁 -->
-                {% if pagination.page < pagination.pages %}
-                <a href="{{ page_url(pagination.page + 1) }}"
-                   class="inline-flex items-center gap-1.5 px-3.5 py-2 border border-gray-200 rounded-lg text-sm font-medium text-gray-600 bg-white hover:bg-indigo-50 hover:border-indigo-300 hover:text-indigo-600 transition-all duration-200 shadow-sm">
-                    <span>下一頁</span>
-                    <i class="fas fa-chevron-right text-xs"></i>
-                </a>
-                {% endif %}
-            </div>
+            {{ pager('views.data_list', page_params, pagination.page, pagination.pages) }}
         </div>
         {% else %}
         <!-- 只有一頁時 -->

@@ -1,0 +1,39 @@
+{# 判定文字：與正式機列表「結果」欄相同樣式；異常與警告為紅色，停機為灰色，同時以文字表示狀態 #}
+{% macro prediction_text(result, labels, show_score=false) %}
+{% if not result %}
+<span class="text-gray-400 text-xs">未產生</span>
+{% else %}
+<span class="font-semibold
+    {%- if result.prediction in ('abnormal', 'watch', 'warning', 'partial') %} text-red-600
+    {%- elif result.prediction == 'stopped' %} text-gray-400{% endif %}"{% if result.reason %} title="{{ result.reason }}"{% elif result.prediction == 'random' %} title="隨機分類，判定不具意義"{% endif %}>{{ labels.get(result.prediction, result.prediction) }}</span>
+{% if result.details and result.details.note %}
+<div class="text-xs text-gray-400 mt-1">{{ result.details.note }}</div>
+{% endif %}
+{% if show_score and result.score is not none %}
+<div class="text-xs text-gray-500 mt-1 font-mono"
+     {% if result.threshold is not none %}title="門檻 {{ '%.4g'|format(result.threshold) }}"{% endif %}>{{ '%.4g'|format(result.score) }}</div>
+{% endif %}
+{% endif %}
+{% endmacro %}
+
+{# 判定標籤（模型比對頁）：異常與警告為紅底紅框，正常為綠底，停機為灰底 #}
+{% macro prediction_badge(result, labels, show_score=false) %}
+{% if not result %}
+<span class="text-gray-400 text-xs">未產生</span>
+{% else %}
+<span class="tech-badge
+    {%- if result.prediction in ('abnormal', 'watch', 'warning', 'partial') %} tech-badge-danger
+    {%- elif result.prediction == 'normal' %} tech-badge-success
+    {%- elif result.prediction == 'stopped' %} bg-gray-100 text-gray-600 border border-gray-300
+    {%- else %} tech-badge-warning{% endif %}"
+    {%- if result.prediction in ('abnormal', 'watch', 'warning', 'partial') %} style="border-color:#dc2626"{% endif %}
+    {%- if result.reason %} title="{{ result.reason }}"{% elif result.prediction == 'random' %} title="隨機分類，判定不具意義"{% endif %}>{{ labels.get(result.prediction, result.prediction) }}</span>
+{% if result.details and result.details.note %}
+<div class="text-xs text-gray-400 mt-1">{{ result.details.note }}</div>
+{% endif %}
+{% if show_score and result.score is not none %}
+<div class="text-xs text-gray-500 mt-1 font-mono"
+     {% if result.threshold is not none %}title="門檻 {{ '%.4g'|format(result.threshold) }}"{% endif %}>{{ '%.4g'|format(result.score) }}</div>
+{% endif %}
+{% endif %}
+{% endmacro %}

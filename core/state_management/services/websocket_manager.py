@@ -4,7 +4,7 @@ WebSocket 管理器
 """
 import logging
 from collections.abc import Mapping, Sequence
-from datetime import date, datetime
+from datetime import date, datetime, timezone
 from flask_socketio import SocketIO, emit, join_room, leave_room
 from flask import request
 from typing import Dict, Any, Optional, Literal
@@ -437,6 +437,9 @@ class WebSocketManager:
         return self._normalize_value(data)
 
     def _normalize_value(self, value: Any):
+        # 無時區的 datetime 為 UTC，須標示時區，否則瀏覽器會視為當地時間
+        if isinstance(value, datetime) and value.tzinfo is None:
+            value = value.replace(tzinfo=timezone.utc)
         if isinstance(value, (datetime, date)):
             return value.isoformat()
         if isinstance(value, Mapping):

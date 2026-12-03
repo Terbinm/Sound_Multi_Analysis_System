@@ -116,7 +116,7 @@
             <div class="flex items-center justify-between pt-4 border-t border-dashed border-gray-200">
                 <div class="text-xs text-gray-500 flex items-center gap-2">
                     <i class="fas fa-clock text-gray-400"></i>
-                    <span>更新於 {{ instance.updated_at.strftime('%Y-%m-%d %H:%M') if instance.updated_at else '未知' }}</span>
+                    <span>更新於 {{ instance.updated_at | to_taipei_tz('%Y-%m-%d %H:%M') if instance.updated_at else '未知' }}</span>
                 </div>
                 <div class="flex justify-end gap-3">
                     <a href="{{ url_for('views.instance_view', instance_id=instance.instance_id) }}"

@@ -40,15 +40,15 @@
         <div class="px-6 py-4 grid grid-cols-1 md:grid-cols-3 gap-4 border-b border-gray-100">
             <div>
                 <dt class="text-xs font-semibold text-gray-500 uppercase">請求時間</dt>
-                <dd class="text-sm text-gray-800 mt-1">{{ run.requested_at or '-' }}</dd>
+                <dd class="text-sm text-gray-800 mt-1">{{ run.requested_at | to_taipei_tz('%Y-%m-%d %H:%M:%S') or '-' }}</dd>
             </div>
             <div>
                 <dt class="text-xs font-semibold text-gray-500 uppercase">開始時間</dt>
-                <dd class="text-sm text-gray-800 mt-1">{{ run.started_at or '-' }}</dd>
+                <dd class="text-sm text-gray-800 mt-1">{{ run.started_at | to_taipei_tz('%Y-%m-%d %H:%M:%S') or '-' }}</dd>
             </div>
             <div>
                 <dt class="text-xs font-semibold text-gray-500 uppercase">完成時間</dt>
-                <dd class="text-sm text-gray-800 mt-1">{{ run.completed_at or '-' }}</dd>
+                <dd class="text-sm text-gray-800 mt-1">{{ run.completed_at | to_taipei_tz('%Y-%m-%d %H:%M:%S') or '-' }}</dd>
             </div>
         </div>
     </div>
@@ -148,13 +148,13 @@
                         {% if step.started_at %}
                         <div>
                             <span class="text-gray-500">開始時間：</span>
-                            <span class="text-gray-700">{{ step.started_at }}</span>
+                            <span class="text-gray-700">{{ step.started_at | to_taipei_tz('%Y-%m-%d %H:%M:%S') }}</span>
                         </div>
                         {% endif %}
                         {% if step.completed_at %}
                         <div>
                             <span class="text-gray-500">完成時間：</span>
-                            <span class="text-gray-700">{{ step.completed_at }}</span>
+                            <span class="text-gray-700">{{ step.completed_at | to_taipei_tz('%Y-%m-%d %H:%M:%S') }}</span>
                         </div>
                         {% endif %}
                         {% if step.processor_metadata %}

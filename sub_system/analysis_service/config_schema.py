@@ -55,6 +55,13 @@ MODEL_FILES_DEFINITION: Dict[str, Dict[str, Any]] = {
         'description': 'CycleGAN 輸入正規化參數',
         'extensions': ['.json'],
     },
+    'knn_model': {
+        'key': 'knn_model',
+        'label': '無監督 kNN 模型',
+        'filename': 'logmel_knn_cpc016.npz',
+        'description': '正常樣本特徵、標準化參數、k 與門檻（npz，不含 pickle）',
+        'extensions': ['.npz'],
+    },
 }
 
 
@@ -163,6 +170,15 @@ CLASSIFICATION_METHODS: List[Dict[str, Any]] = [
                 ],
             },
         ],
+    },
+    {
+        'key': 'logmel_knn',
+        'label': '無監督 kNN（CPC016 專用）',
+        'description': 'log-mel 頻帶平均與標準差，與近期正常樣本之 k 近鄰距離；甲、乙、丙等狀態皆列為正常',
+        'version': '1.0.0',
+        'required_models': ['knn_model'],
+        'optional_models': [],
+        'params': [],
     },
 ]
 

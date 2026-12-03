@@ -152,7 +152,7 @@
                         建立時間
                     </dt>
                     <dd class="text-sm text-gray-700">
-                        {{ rule.created_at.strftime('%Y-%m-%d %H:%M:%S') if rule.created_at else '-' }}
+                        {{ rule.created_at | to_taipei_tz('%Y-%m-%d %H:%M:%S') if rule.created_at else '-' }}
                     </dd>
                 </div>
                 <div class="group">
@@ -161,7 +161,7 @@
                         更新時間
                     </dt>
                     <dd class="text-sm text-gray-700">
-                        {{ rule.updated_at.strftime('%Y-%m-%d %H:%M:%S') if rule.updated_at else '-' }}
+                        {{ rule.updated_at | to_taipei_tz('%Y-%m-%d %H:%M:%S') if rule.updated_at else '-' }}
                     </dd>
                 </div>
             </dl>
@@ -179,7 +179,7 @@
                     </div>
                     <h3 class="text-lg font-semibold text-gray-900">規則狀態概覽</h3>
                 </div>
-                <p class="text-xs text-gray-500">更新時間：{{ stats.generated_at.strftime('%Y-%m-%d %H:%M:%S') }}</p>
+                <p class="text-xs text-gray-500">更新時間：{{ stats.generated_at | to_taipei_tz('%Y-%m-%d %H:%M:%S') }}</p>
             </div>
         </div>
         <div class="px-6 py-6 grid gap-4 sm:grid-cols-3 lg:grid-cols-5">

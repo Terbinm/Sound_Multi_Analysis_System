@@ -106,13 +106,13 @@
                 <div>
                     <dt class="text-sm font-medium text-gray-500">建立時間</dt>
                     <dd class="mt-1 text-sm text-gray-900">
-                        {{ instance.created_at.strftime('%Y-%m-%d %H:%M:%S') if instance.created_at else '-' }}
+                        {{ instance.created_at | to_taipei_tz('%Y-%m-%d %H:%M:%S') if instance.created_at else '-' }}
                     </dd>
                 </div>
                 <div>
                     <dt class="text-sm font-medium text-gray-500">更新時間</dt>
                     <dd class="mt-1 text-sm text-gray-900">
-                        {{ instance.updated_at.strftime('%Y-%m-%d %H:%M:%S') if instance.updated_at else '-' }}
+                        {{ instance.updated_at | to_taipei_tz('%Y-%m-%d %H:%M:%S') if instance.updated_at else '-' }}
                     </dd>
                 </div>
             </dl>

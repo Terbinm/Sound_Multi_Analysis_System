@@ -91,6 +91,10 @@ CLASSIFICATION_CONFIG = {
     'rf_aggregation': None,
 }
 
+# ==================== 整檔分析方法 ====================
+# 以整段錄音推論，不經切片與 LEAF
+WHOLE_FILE_METHOD_IDS = ['CPC016_LOGMEL_KNN_v1']
+
 # ==================== 模型需求定義 ====================
 # 模型需求現在統一由 config_schema.py 管理
 # 此處提供向後相容的匯入
