@@ -25,7 +25,7 @@ logger = logging.getLogger(__name__)
 MODEL_GROUPS = [
     {'key': 'trend', 'label': 'CPC016_Gan 移動門檻', 'header': ('CPC016_Gan', '移動門檻'), 'divider': True, 'methods': ()},
     {'key': 'legacy', 'label': 'CPC016_Gan', 'methods': ('cyclegan_rf', 'rf_model', 'random')},
-    {'key': 'knn', 'label': '無監督 kNN', 'methods': ('logmel_knn',)},
+    {'key': 'knn', 'label': 'kNN', 'methods': ('logmel_knn',)},
 ]
 # 分數時序可選的欄位（第一個為預設）；縱軸為分數 ÷ 門檻
 CHART_GROUPS = ('trend', 'knn')
