@@ -163,6 +163,24 @@ class Config:
     EDGE_HEARTBEAT_INTERVAL = int(os.environ.get('EDGE_HEARTBEAT_INTERVAL', '30'))
     EDGE_HEARTBEAT_TIMEOUT = int(os.environ.get('EDGE_HEARTBEAT_TIMEOUT', '90'))
 
+    # ==================== 判定通知（Email）配置 ====================
+    # 預設關閉；NOTIFY_DRY_RUN 開啟時僅寫日誌、不寄信
+    NOTIFY_ENABLED = os.environ.get('NOTIFY_ENABLED', 'false').lower() == 'true'
+    NOTIFY_DRY_RUN = os.environ.get('NOTIFY_DRY_RUN', 'true').lower() == 'true'
+    NOTIFY_INTERVAL_SECONDS = int(os.environ.get('NOTIFY_INTERVAL_SECONDS', '300'))
+    # 移動門檻觸發類別：abnormal、warning、insufficient、normal_insufficient；kNN 觸發類別：abnormal
+    NOTIFY_TREND_TRIGGERS = os.environ.get('NOTIFY_TREND_TRIGGERS', 'abnormal,warning,insufficient,normal_insufficient')
+    NOTIFY_KNN_TRIGGERS = os.environ.get('NOTIFY_KNN_TRIGGERS', 'abnormal')
+    NOTIFY_EMAIL_TO = os.environ.get('NOTIFY_EMAIL_TO', '')
+    PUBLIC_BASE_URL = os.environ.get('PUBLIC_BASE_URL', '')
+    SMTP_HOST = os.environ.get('SMTP_HOST', '')
+    SMTP_PORT = int(os.environ.get('SMTP_PORT', '587'))
+    SMTP_USER = os.environ.get('SMTP_USER', '')
+    SMTP_PASSWORD = os.environ.get('SMTP_PASSWORD', '')
+    SMTP_FROM = os.environ.get('SMTP_FROM', '')
+    # true：SMTPS（465）；false：STARTTLS（587）
+    SMTP_USE_SSL = os.environ.get('SMTP_USE_SSL', 'false').lower() == 'true'
+
     # ==================== WebSocket 配置 ====================
     # WebSocket 連線參數，影響即時通訊穩定性
     WEBSOCKET_PING_TIMEOUT = _get_required_env('WEBSOCKET_PING_TIMEOUT', int)

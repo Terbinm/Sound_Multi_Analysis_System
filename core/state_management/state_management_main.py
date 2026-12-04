@@ -352,6 +352,10 @@ def create_app():
             edge_schedule_service.start()
             logger.info("Edge 設備排程服務已啟動")
 
+            # 判定通知（NOTIFY_ENABLED=false 時不啟動）
+            from services.notification_service import notification_service
+            notification_service.start()
+
         except Exception as e:
             logger.error(f"啟動後台服務失敗: {e}", exc_info=True)
 
